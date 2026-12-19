@@ -2,7 +2,7 @@
 
 A real-time leaderboard service. Games send score updates to an HTTP API, Redis sorted sets keep the rankings, and Postgres stores snapshots.
 
-> Work in progress. Milestone 1 (core API) is done. The full README comes in Milestone 4.
+> Work in progress. Milestones 1 (core API) and 2 (live updates, snapshots, demo page) are done. The full README comes in Milestone 4.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ A real-time leaderboard service. Games send score updates to an HTTP API, Redis 
 docker compose up --build
 ```
 
-This starts Redis (AOF on), Postgres, and the API on http://localhost:3000. The API applies migrations at startup.
+This starts Redis (AOF on), Postgres, and the API on http://localhost:3000. The API applies migrations at startup, restores the latest snapshot if Redis is empty, and serves the demo page at http://localhost:3000. Press **Simulate players** to watch the board move.
 
 Without Docker for the API (Redis and Postgres still have to be running):
 
@@ -18,13 +18,14 @@ Without Docker for the API (Redis and Postgres still have to be running):
 cp .env.example .env   # optional; the defaults match docker compose
 npm install
 npm run db:migrate
+npm run build:web     # or: npm run dev:web for the Vite dev server on :5173
 npm run dev
 ```
 
 ## Tests
 
 ```bash
-npm test          # needs Redis on localhost:6379 (uses database 15)
+npm test          # needs Redis (database 15) and a Postgres database named arcade_test
 npm run typecheck
 ```
 
@@ -37,7 +38,11 @@ npm run typecheck
 | GET | `/leaderboard/global?top=10` | `top` 1–100, default 10 |
 | GET | `/leaderboard/:gameId?top=10` | |
 | GET | `/rank/:gameId/:userId` | use `global` as the gameId for the global board |
+| GET | `/games` | game ids that have scores |
 | GET | `/health` | 200 if Redis and Postgres are reachable, otherwise 503 |
+| WS | `/ws?board=global` | live `top` and `changes` messages; send `{"type":"subscribe","board":"pong"}` to switch |
+
+Every 60 seconds the boards are saved to the `leaderboard_snapshots` table in Postgres.
 
 ```bash
 curl -X POST localhost:3000/scores -H 'content-type: application/json' \

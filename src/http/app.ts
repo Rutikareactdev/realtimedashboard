@@ -111,6 +111,8 @@ export function createApp({ service, checkRedis, checkDb }: AppDeps): Hono {
     return c.json(result);
   });
 
+  app.get("/games", async (c) => c.json({ games: await service.listGames() }));
+
   app.get("/health", async (c) => {
     const [redis, postgres] = await Promise.all([
       checkRedis().catch(() => false),

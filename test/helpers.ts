@@ -38,3 +38,16 @@ export function jsonRequest(path: string, body: unknown, method = "POST") {
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
+
+export const TEST_DATABASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgres://arcade:arcade@localhost:5432/arcade_test";
+
+/** Polls until `check` returns true or the timeout passes. */
+export async function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeoutMs) throw new Error("waitFor timed out");
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}

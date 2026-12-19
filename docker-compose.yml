@@ -34,6 +34,7 @@ services:
       PORT: 3000
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgres://${POSTGRES_USER:-arcade}:${POSTGRES_PASSWORD:-arcade}@postgres:5432/${POSTGRES_DB:-arcade}
+      SNAPSHOT_INTERVAL_MS: ${SNAPSHOT_INTERVAL_MS:-60000}
     ports:
       - "${API_PORT:-3000}:3000"
     depends_on:

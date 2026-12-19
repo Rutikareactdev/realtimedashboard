@@ -7,6 +7,9 @@ const EnvSchema = z.object({
     .string()
     .min(1)
     .default("postgres://arcade:arcade@localhost:5432/arcade"),
+  SNAPSHOT_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
+  /** Built React app. The API serves it when the folder exists. */
+  WEB_DIST: z.string().min(1).default("web/dist"),
 });
 
 export type Config = z.infer<typeof EnvSchema>;

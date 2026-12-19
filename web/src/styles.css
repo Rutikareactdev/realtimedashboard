@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cobalt: #1d34b8;
+  --color-ink: #0e1a66;
+  --color-deep: #142591;
+  --color-butter: #ffd447;
+  --color-paper: #f3f5ff;
+  --color-haze: #9fb0f5;
+  --color-signal: #ff5c8a;
+
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-marquee: "Bungee", "Archivo", ui-sans-serif, sans-serif;
+}
+
+html {
+  background: var(--color-cobalt);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Extra-wide numerals carry the arcade feel; tabular so columns don't jitter. */
+.digits {
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.narrow {
+  font-variation-settings: "wdth" 80;
+}
+
+/* Rows sit at fixed slots and slide when their rank changes. */
+.board-row {
+  transition:
+    transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 900ms ease-out;
+}
+
+.board-row[data-climbed="true"] {
+  background-color: color-mix(in oklab, var(--color-signal) 38%, transparent);
+  transition:
+    transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0ms;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-butter);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-row,
+  .board-row[data-climbed="true"] {
+    transition: none;
+  }
+}

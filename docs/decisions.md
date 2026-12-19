@@ -15,3 +15,19 @@ Short notes on choices made while building. Newest at the bottom of each milesto
 - **Snapshot table.** One row per snapshot, with every board stored as `[userId, encodedScore]` pairs in a `jsonb` column, so a restore is a plain ZADD that keeps tie order.
 - **Tests run against a real Redis** (database 15), not a mock, because the Lua script and sorted-set ordering are what we need to verify. The health check's Postgres probe is stubbed in the HTTP tests.
 - **Milestone 1 Dockerfile runs TypeScript with `tsx`.** Milestone 3 replaces it with the multi-stage `tsc` build.
+
+## Milestone 2
+
+- **Hono 4, not 5.** `@hono/node-ws` (the WebSocket adapter the spec names) only supports Hono 4, so Hono is pinned to `^4`.
+- **Rank-change events.** The score script also returns each player's old and new rank on both boards. Every API request publishes one message on Redis channel `lb:events` (`{ changes: [{ board, userId, score, rank, previousRank }], at }`), so a 1,000-event batch is one publish, not 2,000.
+- **WebSocket hub per instance.** Each API instance has its own Redis subscriber connection and forwards changes to its own clients, so any number of instances stay in sync. Verified with two instances: a score posted to one reached a socket on the other.
+- **What clients receive.** `changes` messages are forwarded immediately. A fresh `top` list for each changed board is re-read and pushed at most every 250 ms per instance, so a burst of updates costs one ZREVRANGE per board instead of one per event.
+- **Protocol.** Connect to `/ws?board=global` (or a gameId), or send `{"type":"subscribe","board":"…"}` to switch. One board per socket.
+- **Snapshot lock.** `SET lb:lock:snapshot <id> NX EX (interval − 2s)` and the lock is left to expire, not released. Across instances that means at most one snapshot per interval, not one at a time back to back. Two instances whose timers land within the last 2 seconds of a window could both snapshot; that's harmless (two rows).
+- **Empty Redis is never snapshotted**, so a flushed Redis can't overwrite the last good snapshot before the restart that restores it.
+- **Restore** runs once at startup, before the server listens, and only when there are no `lb:global` / `lb:game:*` keys. It loads the newest row with ZADD in chunks of 500 and rebuilds the `lb:games` set. Scores are stored encoded, so tie order survives the round trip.
+- **Snapshots store whole boards.** Simple and fine at demo scale; a very large board would want streaming or per-board rows.
+- **`GET /games`** lists games from a Redis set that the score script maintains, so the page can build its tabs.
+- **Simulator runs in the browser.** "Simulate players" sends 8 random scores every 250 ms to the real `POST /scores/batch`, so the demo uses the same path a game would.
+- **Stats line.** "Updates per second" counts rank changes received on the current board over the last second. "Last query" is the round-trip time of the latest REST read (the games list, polled every 5 s, or a player search).
+- **One deployable.** The API serves `web/dist` when it exists. Browser navigations to unknown paths get `index.html`; API clients still get JSON 404s.
