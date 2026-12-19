@@ -4,14 +4,16 @@
   "description": "Real-time leaderboard service (Arcade Board)",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "start": "node dist/server.js",
     "build": "npm run build:web && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "dev:web": "vite --config web/vite.config.ts",
-    "build:web": "vite build --config web/vite.config.ts"
+    "build:web": "vite build --config web/vite.config.ts",
+    "start:dev": "tsx src/server.ts",
+    "loadtest": "node loadtest/run.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "autocannon": "^9.0.0",
     "drizzle-kit": "^0.31.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -42,8 +42,6 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
-    # Apply pending migrations, then start the server.
-    command: ["sh", "-c", "npm run db:migrate && npm start"]
 
 volumes:
   redis-data:

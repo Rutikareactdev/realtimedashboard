@@ -1,12 +1,12 @@
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { loadConfig } from "../config.js";
 import { createDb } from "./client.js";
+import { runMigrations } from "./migrations.js";
 
 const { DATABASE_URL } = loadConfig();
-const { db, pool } = createDb(DATABASE_URL);
+const { pool } = createDb(DATABASE_URL);
 
 try {
-  await migrate(db, { migrationsFolder: "drizzle" });
+  await runMigrations(pool);
   console.log("migrations applied");
 } finally {
   await pool.end();

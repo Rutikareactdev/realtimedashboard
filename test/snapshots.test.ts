@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { runMigrations } from "../src/db/migrations.js";
 import { createDb } from "../src/db/client.js";
 import { leaderboardSnapshots } from "../src/db/schema.js";
 import { LeaderboardService } from "../src/leaderboard/service.js";
@@ -16,7 +16,7 @@ let service: LeaderboardService;
 let clock: ReturnType<typeof fakeClock>;
 
 beforeAll(async () => {
-  await migrate(db, { migrationsFolder: "drizzle" });
+  await runMigrations(pool);
 });
 
 beforeEach(async () => {

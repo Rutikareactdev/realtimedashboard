@@ -10,6 +10,11 @@ const EnvSchema = z.object({
   SNAPSHOT_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
   /** Built React app. The API serves it when the folder exists. */
   WEB_DIST: z.string().min(1).default("web/dist"),
+  /** Apply pending Drizzle migrations at startup (safe with many instances). */
+  RUN_MIGRATIONS: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
 });
 
 export type Config = z.infer<typeof EnvSchema>;

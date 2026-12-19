@@ -1,0 +1,68 @@
+name: Deploy
+
+# Runs after CI finishes and deploys when CI passed for a push to main.
+# "Run workflow" in the Actions tab redeploys main by hand.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Railway
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_URL }}
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ] || [ -z "$RAILWAY_SERVICE" ]; then
+            echo "::warning::Skipping deploy: add the RAILWAY_TOKEN secret and RAILWAY_SERVICE variable (see docs/deploy.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.config.outputs.ready == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v7
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version: 22
+
+      - name: Deploy the commit CI tested
+        if: steps.config.outputs.ready == 'true'
+        run: npx --yes @railway/cli@latest up --ci --service "$RAILWAY_SERVICE"
+
+      - name: Check the live app
+        if: steps.config.outputs.ready == 'true' && env.PUBLIC_URL != ''
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$PUBLIC_URL/health"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$PUBLIC_URL/health did not return 200 within 5 minutes"
+          exit 1

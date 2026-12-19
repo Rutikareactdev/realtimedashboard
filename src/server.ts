@@ -3,6 +3,7 @@ import { Redis } from "ioredis";
 import { sql } from "drizzle-orm";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
+import { runMigrations } from "./db/migrations.js";
 import { createApp } from "./http/app.js";
 import { registerStatic } from "./http/static.js";
 import { LeaderboardService } from "./leaderboard/service.js";
@@ -11,11 +12,17 @@ import { registerWebSocket } from "./realtime/wsRoute.js";
 import { restoreIfEmpty, startSnapshotJob } from "./snapshots/snapshots.js";
 
 const config = loadConfig();
-const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2 });
+// family: 0 lets ioredis resolve IPv6 too, which Railway's private network needs.
+const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2, family: 0 });
 // Pub/sub needs its own connection: a subscribed client can't run other commands.
 const subscriber = redis.duplicate();
 const { db, pool } = createDb(config.DATABASE_URL);
 const service = new LeaderboardService(redis);
+
+if (config.RUN_MIGRATIONS) {
+  await runMigrations(pool);
+  console.log("migrations up to date");
+}
 
 const restore = await restoreIfEmpty(redis, db);
 console.log(
