@@ -31,3 +31,17 @@ Short notes on choices made while building. Newest at the bottom of each milesto
 - **Simulator runs in the browser.** "Simulate players" sends 8 random scores every 250 ms to the real `POST /scores/batch`, so the demo uses the same path a game would.
 - **Stats line.** "Updates per second" counts rank changes received on the current board over the last second. "Last query" is the round-trip time of the latest REST read (the games list, polled every 5 s, or a player search).
 - **One deployable.** The API serves `web/dist` when it exists. Browser navigations to unknown paths get `index.html`; API clients still get JSON 404s.
+
+## Milestone 3
+
+- **Migrations run at app startup** (`RUN_MIGRATIONS=true`) under `pg_advisory_lock`, so the image can start with exactly `node dist/server.js` and several replicas can boot together. Tested with three concurrent migrators on an empty database.
+- **Runtime image** keeps only production dependencies (`npm prune --omit=dev`), runs as the `node` user, and has a `wget`-based `HEALTHCHECK` on `/health`.
+- **CI smoke-tests the built image** against the job's Redis and Postgres service containers. The dev sandbox can't pull images from Docker Hub, so this is where the Dockerfile is actually exercised.
+- **Deploy via GitHub Actions + Railway CLI, not Railway's repo integration.** `deploy.yml` triggers on `workflow_run` of CI, deploys only when CI passed for a push to `main`, and uploads the exact commit CI tested (`head_sha`). It skips with a warning, rather than failing, until the Railway secret and variable exist.
+- **`ioredis` uses `family: 0`** so hostnames resolve over IPv6 too, which Railway's private network needs.
+- **Action versions** pinned to current major tags (checkout v7, setup-node v7, setup-buildx v4, build-push v7), checked against the action repos' tags.
+
+## Milestone 4
+
+- **Load test with autocannon**, with p50/p95/p99 computed from every recorded response time (autocannon's summary doesn't include p95). Run locally against the compiled build; where and how is recorded in `docs/loadtest.md`.
+- **Live URL and live verification wait for the owner's Railway and GitHub accounts.** Everything up to that point is in `docs/deploy.md`.
